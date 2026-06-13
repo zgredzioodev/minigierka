@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klikacz Ultimate+</title>
+
+<style>
+body{
+margin:0;
+background:#111;
+color:white;
+font-family:Arial,sans-serif;
+overflow:hidden;
+cursor:none;
+}
+
+#timer{
+position:absolute;
+top:15px;
+left:15px;
+font-size:40px;
+font-weight:bold;
+}
+
+#mode{
+position:absolute;
+top:60px;
+left:15px;
+font-size:18px;
+color:#aaa;
+}
+
+#counter{
+position:absolute;
+top:45%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:100px;
+font-weight:bold;
+}
+
+#info{
+position:absolute;
+top:58%;
+left:50%;
+transform:translateX(-50%);
+font-size:24px;
+}
+
+#gear{
+position:absolute;
+top:15px;
+right:15px;
+font-size:40px;
+cursor:pointer;
+user-select:none;
+}
+
+#menu{
+position:absolute;
+top:70px;
+right:15px;
+width:300px;
+background:#222;
+padding:15px;
+border-radius:12px;
+display:none;
+}
+
+#menu button{
+margin:3px;
+padding:8px;
+cursor:pointer;
+}
+
+#records{
+display:none;
+margin-top:10px;
+background:#333;
+padding:10px;
+border-radius:8px;
+max-height:250px;
+overflow:auto;
+}
+
+#cursor{
+position:fixed;
+width:25px;
+height:25px;
+background:red;
+border-radius:50%;
+transform:translate(-50%,-50%);
+pointer-events:none;
+z-index:9999;
+}
+</style>
+</head>
+<body>
+
+<div id="timer">60</div>
+<div id="mode">Tryb: 1 minuta</div>
+
+<div id="gear">⚙️</div>
+
+<div id="menu">
+
+<h3>🎨 Kolor kursora</h3>
+<button onclick="setColor('red')">🔴</button>
+<button onclick="setColor('lime')">🟢</button>
+<button onclick="setColor('cyan')">🔵</button>
+<button onclick="setColor('yellow')">🟡</button>
+<button onclick="setColor('white')">⚪</button>
+
+<h3>🖱️ Wygląd kursora</h3>
+<button onclick="setShape('circle')">Koło</button>
+<button onclick="setShape('square')">Kwadrat</button>
+<button onclick="setShape('cross')">Celownik</button>
+
+<h3>⏱️ Czas gry</h3>
+<button onclick="setTime(10)">10s</button>
+<button onclick="setTime(30)">30s</button>
+<button onclick="setTime(60)">1m</button>
+<button onclick="setTime(180)">3m</button>
+<button onclick="setTime(600)">10m</button>
+<button onclick="setTime(3600)">1h</button>
+
+<br><br>
+
+<button onclick="showRecords()">🏆 Rekordy</button>
+
+<div id="records"></div>
+
+</div>
+
+<div id="counter">0</div>
+<div id="info">Kliknij gdziekolwiek, aby rozpocząć!</div>
+
+<div id="cursor"></div>
+
+<script>
+
+let clicks = 0;
+let selectedTime = 60;
+let timeLeft = 60;
+let gameStarted = false;
+let timerRunning = false;
+
+const timerEl = document.getElementById("timer");
+const modeEl = document.getElementById("mode");
+const counterEl = document.getElementById("counter");
+const gear = document.getElementById("gear");
+const menu = document.getElementById("menu");
+const cursor = document.getElementById("cursor");
+
+let records =
+JSON.parse(localStorage.getItem("ultimateClickRecords")) || [];
+
+function getModeName(sec){
+if(sec===10) return "10 sekund";
+if(sec===30) return "30 sekund";
+if(sec===60) return "1 minuta";
+if(sec===180) return "3 minuty";
+if(sec===600) return "10 minut";
+if(sec===3600) return "1 godzina";
+return sec+" sek";
+}
+
+gear.onclick = ()=>{
+menu.style.display =
+menu.style.display==="block"
+? "none"
+: "block";
+};
+
+document.addEventListener("mousemove",(e)=>{
+cursor.style.left=e.clientX+"px";
+cursor.style.top=e.clientY+"px";
+});
+
+function setColor(color){
+cursor.style.background=color;
+}
+
+function setShape(shape){
+
+if(shape==="circle"){
+cursor.style.width="25px";
+cursor.style.height="25px";
+cursor.style.background=
+cursor.style.background || "red";
+cursor.style.border="none";
+cursor.style.borderRadius="50%";
+}
+
+if(shape==="square"){
+cursor.style.width="25px";
+cursor.style.height="25px";
+cursor.style.border="none";
+cursor.style.borderRadius="0";
+}
+
+if(shape==="cross"){
+cursor.style.width="30px";
+cursor.style.height="30px";
+cursor.style.background="transparent";
+cursor.style.border="2px solid white";
+cursor.style.borderRadius="50%";
+}
+}
+
+function setTime(sec){
+
+if(gameStarted){
+alert("Nie możesz zmienić czasu po rozpoczęciu gry!");
+return;
+}
+
+selectedTime = sec;
+timeLeft = sec;
+
+timerEl.textContent = sec;
+modeEl.textContent =
+"Tryb: " + getModeName(sec);
+}
+
+function startTimer(){
+
+if(timerRunning) return;
+
+timerRunning=true;
+
+const timer = setInterval(()=>{
+
+timeLeft--;
+
+timerEl.textContent=timeLeft;
+
+if(timeLeft<=0){
+
+clearInterval(timer);
+
+records.push({
+score:clicks,
+mode:getModeName(selectedTime)
+});
+
+records.sort((a,b)=>b.score-a.score);
+records=records.slice(0,10);
+
+localStorage.setItem(
+"ultimateClickRecords",
+JSON.stringify(records)
+);
+
+endGame();
+}
+
+},1000);
+}
+
+document.addEventListener("click",(e)=>{
+
+if(
+e.target.id==="gear" ||
+e.target.closest("#menu")
+) return;
+
+if(timeLeft<=0) return;
+
+gameStarted=true;
+
+startTimer();
+
+clicks++;
+
+counterEl.textContent=clicks;
+});
+
+function showRecords(){
+
+const box =
+document.getElementById("records");
+
+box.style.display="block";
+
+box.innerHTML="<h3>🏆 TOP 10</h3>";
+
+if(records.length===0){
+box.innerHTML+="Brak rekordów";
+return;
+}
+
+records.forEach((r,i)=>{
+box.innerHTML +=
+`${i+1}. ${r.score} kliknięć (${r.mode})<br>`;
+});
+}
+
+function endGame(){
+
+document.body.innerHTML=`
+
+<div style="
+text-align:center;
+margin-top:80px;
+font-family:Arial;
+">
+
+<h1>🏁 Koniec gry!</h1>
+
+<h2>Twój wynik: ${clicks}</h2>
+
+<h3>Tryb: ${getModeName(selectedTime)}</h3>
+
+<h2>🏆 TOP 10</h2>
+
+${records.map((r,i)=>
+`${i+1}. ${r.score} kliknięć (${r.mode})`
+).join("<br>")}
+
+<br><br>
+
+<button
+onclick="location.reload()"
+style="
+padding:15px 30px;
+font-size:20px;">
+Zagraj ponownie
+</button>
+
+</div>
+`;
+}
+
+</script>
+
+</body>
+</html>
